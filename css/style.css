@@ -534,155 +534,119 @@ tr:hover td {
 
 .incoming-message-notification {
     position: fixed;
-    top: 25px;
-    right: 25px;
-    width: 340px;
-    max-width: calc(100vw - 40px);
-    padding: 20px;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+
+    width: min(900px, 90vw);
+    min-height: 350px;
+
+    padding: 55px;
+
     background: white;
-    border-left: 5px solid var(--accent);
-    border-radius: 10px;
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
-    z-index: 9999;
-    animation: messagePopup .3s ease;
+    border: 8px solid #16a085;
+    border-radius: 25px;
+
+    box-shadow: 0 0 60px rgba(0, 0, 0, 0.4);
+
+    z-index: 99999;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+
+    text-align: center;
+
+    animation: messageFlash 1s infinite alternate;
 }
+
+/* MESSAGE TITLE */
 
 .incoming-message-notification strong {
     display: block;
-    color: var(--primary);
-    font-size: 14px;
-    margin-bottom: 10px;
+
+    color: #103653;
+    font-size: 36px;
+    font-weight: 800;
+
+    margin-bottom: 30px;
 }
 
+/* MESSAGE CONTENT */
+
 .incoming-message-notification p {
-    color: var(--text);
-    font-size: 14px;
+    color: #253247;
+
+    font-size: 32px;
+    font-weight: 600;
     line-height: 1.5;
-    margin: 0 0 15px;
+
+    margin: 0 0 40px;
+
     overflow-wrap: anywhere;
 }
 
+/* HIDE BUTTON */
+
 .incoming-message-notification button {
-    background: var(--primary);
+    background: #174b75;
     color: white;
+
     border: none;
-    border-radius: 6px;
-    padding: 8px 15px;
-    font-weight: 600;
+    border-radius: 12px;
+
+    padding: 20px 55px;
+
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: 1px;
+
+    cursor: pointer;
+    transition: .2s;
 }
 
 .incoming-message-notification button:hover {
-    background: var(--primary-dark);
+    background: #103653;
+    transform: scale(1.08);
 }
 
-@keyframes messagePopup {
+/* FLASHING ANIMATION */
+
+@keyframes messageFlash {
     from {
-        opacity: 0;
-        transform: translateX(20px);
+        border-color: #16a085;
+        box-shadow: 0 0 25px rgba(22, 160, 133, 0.5);
     }
 
     to {
-        opacity: 1;
-        transform: translateX(0);
+        border-color: #f0b429;
+        box-shadow: 0 0 65px rgba(240, 180, 41, 0.9);
     }
 }
 
-/* ALERTS AND TOASTS */
-
-.error-message {
-    color: var(--danger);
-    font-size: 13px;
-}
-
-.empty-state {
-    padding: 35px;
-    text-align: center;
-    color: var(--muted);
-}
-
-#toast-container {
-    position: fixed;
-    right: 20px;
-    bottom: 20px;
-    z-index: 1000;
-}
-
-.toast {
-    background: #173e5c;
-    color: white;
-    padding: 13px 18px;
-    border-radius: 7px;
-    margin-top: 8px;
-    box-shadow: var(--shadow);
-}
-
-/* RESPONSIVE */
-
-@media (max-width: 950px) {
-    .stats-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
-
-    .sidebar {
-        width: 210px;
-        min-width: 210px;
-    }
-}
+/* MOBILE */
 
 @media (max-width: 650px) {
-    .application {
-        flex-direction: column;
-    }
-
-    .sidebar {
-        width: 100%;
-        min-width: 0;
-        padding: 15px;
-    }
-
-    #main-navigation {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-    }
-
-    .logout-btn {
-        margin-top: 15px;
-    }
-
-    .main-content {
-        padding: 18px;
-    }
-
-    .stats-grid,
-    .form-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .topbar {
-        align-items: flex-start;
-    }
-
-    .criterion-row {
-        grid-template-columns: 1fr 100px;
-    }
-
-    .activity-item {
-        align-items: flex-start;
-        flex-direction: column;
-    }
-
-    .presenter-current {
-        padding: 25px;
-    }
-
-    .presenter-current h2 {
-        font-size: 24px;
-    }
-
     .incoming-message-notification {
-        top: 12px;
-        right: 12px;
-        width: calc(100vw - 24px);
-        max-width: none;
+        width: 94vw;
+        min-height: 280px;
+        padding: 30px 20px;
+        border-width: 6px;
+    }
+
+    .incoming-message-notification strong {
+        font-size: 25px;
+        margin-bottom: 20px;
+    }
+
+    .incoming-message-notification p {
+        font-size: 22px;
+        margin-bottom: 25px;
+    }
+
+    .incoming-message-notification button {
+        font-size: 19px;
+        padding: 15px 35px;
     }
 }
