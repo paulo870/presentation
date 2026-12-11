@@ -20,10 +20,8 @@ App.startApplication = async function() {
 
     if (this.profile.role === "admin") {
         await this.showPage("overview");
-
     } else if (this.profile.role === "presenter") {
         await this.showPage("presenter");
-
     } else {
         await this.showPage("assessment");
     }
@@ -75,11 +73,15 @@ App.buildNavigation = function() {
 /* REALTIME UPDATES */
 
 App.startRealtime = function() {
+
     this.subscriptions.forEach(subscription => {
         db.removeChannel(subscription);
     });
 
     this.subscriptions = [];
+
+
+    /* RUNNING ORDER UPDATES */
 
     const orderChannel = db
         .channel("running-order-live")
@@ -102,19 +104,37 @@ App.startRealtime = function() {
 
     this.subscriptions.push(orderChannel);
 
+
+    /* MESSAGE UPDATES */
+
     if (["admin", "presenter"].includes(this.profile.role)) {
+
         const messageChannel = db
             .channel("messages-live")
             .on(
                 "postgres_changes",
                 {
-                    event: "*",
+                    event: "INSERT",
                     schema: "public",
                     table: "messages"
                 },
-                async () => {
+                async (payload) => {
+
+                    const message = payload.new;
+
+                    if (!message) return;
+
+                    // Refresh the Messages page if open.
                     if (this.currentPage === "messages") {
                         await this.renderMessages();
+                    }
+
+                    // Notify Andre about messages from other users.
+                    if (
+                        this.profile.role === "presenter" &&
+                        message.sender_id !== this.user.id
+                    ) {
+                        this.showIncomingMessageNotification(message);
                     }
                 }
             )
@@ -122,6 +142,9 @@ App.startRealtime = function() {
 
         this.subscriptions.push(messageChannel);
     }
+
+
+    /* GROUP UPDATES */
 
     const groupChannel = db
         .channel("groups-live")
@@ -143,6 +166,44 @@ App.startRealtime = function() {
         .subscribe();
 
     this.subscriptions.push(groupChannel);
+};
+
+
+/* INCOMING MESSAGE NOTIFICATION */
+
+App.showIncomingMessageNotification = function(message) {
+
+    // Remove an older notification if one is still visible.
+    const existing = document.querySelector(
+        ".incoming-message-notification"
+    );
+
+    if (existing) {
+        existing.remove();
+    }
+
+    const notification = document.createElement("div");
+
+    notification.className = "incoming-message-notification";
+
+    const title = document.createElement("strong");
+    title.textContent = "New message from " + message.sender_name;
+
+    const body = document.createElement("p");
+    body.textContent = message.body;
+
+    const hideButton = document.createElement("button");
+    hideButton.textContent = "Hide";
+
+    hideButton.addEventListener("click", () => {
+        notification.remove();
+    });
+
+    notification.appendChild(title);
+    notification.appendChild(body);
+    notification.appendChild(hideButton);
+
+    document.body.appendChild(notification);
 };
 
 
