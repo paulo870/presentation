@@ -20,11 +20,13 @@ window.App = {
     subscriptions: [],
 
     usernames: {
-        paulo: "paulo@presentation.local",
-        andre: "andre@presentation.local",
-        garcia: "garcia@presentation.local",
-        fernando: "fernando@presentation.local",
-        agostinho: "agostinho@presentation.local"
+        usernames: {
+    paulo: "paulo@poliglotaangola.com",
+    andre: "andre@presentation.local",
+    garcia: "garcia@presentation.local",
+    fernando: "fernando@presentation.local",
+    agostinho: "agostinho@presentation.local"
+},
     },
 
     groupCriteria: [
