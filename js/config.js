@@ -19,13 +19,12 @@ window.App = {
     currentPage: null,
     subscriptions: [],
 
-   usernames: {
-    paulo: "paulo@poliglotaangola.com",
-    andre: "andre@poliglotaangola.com",
-    garcia: "garcia@poliglotaangola.com",
-    fernando: "fernando@poliglotaangola.com",
-    agostinho: "agostinho@poliglotaangola.com"
-},
+    usernames: {
+        paulo: "paulo@poliglotaangola.com",
+        andre: "andre@poliglotaangola.com",
+        garcia: "garcia@poliglotaangola.com",
+        fernando: "fernando@poliglotaangola.com",
+        agostinho: "agostinho@poliglotaangola.com"
     },
 
     groupCriteria: [
