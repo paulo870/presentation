@@ -70,3 +70,42 @@ App.restoreSession = async function() {
         return false;
     }
 };
+// ==========================================
+// PASSWORD RECOVERY
+// ==========================================
+
+db.auth.onAuthStateChange(async (event, session) => {
+
+    if (event === "PASSWORD_RECOVERY" && session) {
+
+        const newPassword = prompt(
+            "Enter your new password (minimum 8 characters):"
+        );
+
+        if (!newPassword) {
+            alert("Password change cancelled.");
+            return;
+        }
+
+        if (newPassword.length < 8) {
+            alert("Password must contain at least 8 characters.");
+            return;
+        }
+
+        const { data, error } = await db.auth.updateUser({
+            password: newPassword
+        });
+
+        if (error) {
+            alert("Password update failed: " + error.message);
+            return;
+        }
+
+        alert("Password updated successfully! You can now log in.");
+
+        await db.auth.signOut();
+
+        window.location.href = "/";
+    }
+
+});
