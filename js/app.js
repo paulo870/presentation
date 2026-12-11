@@ -14,6 +14,9 @@ App.startApplication = async function() {
 
     this.buildNavigation();
 
+    // Create the sidebar hide/show button.
+    this.setupSidebarToggle();
+
     await this.loadData();
 
     this.startRealtime();
@@ -70,10 +73,66 @@ App.buildNavigation = function() {
 };
 
 
+/* SIDEBAR TOGGLE */
+
+App.setupSidebarToggle = function() {
+    const application = document.getElementById("application");
+
+    if (!application) return;
+
+    const sidebar = application.querySelector(".sidebar");
+
+    if (!sidebar) return;
+
+    // Avoid creating duplicate buttons.
+    let toggle = document.getElementById("sidebar-toggle");
+
+    if (toggle) {
+        toggle.remove();
+    }
+
+    toggle = document.createElement("button");
+
+    toggle.id = "sidebar-toggle";
+    toggle.className = "sidebar-toggle";
+    toggle.type = "button";
+    toggle.innerHTML = "☰";
+
+    toggle.setAttribute("aria-label", "Hide navigation");
+    toggle.setAttribute("aria-expanded", "true");
+
+    document.body.appendChild(toggle);
+
+    const updateToggle = () => {
+        const hidden = application.classList.contains("sidebar-collapsed");
+
+        toggle.innerHTML = hidden ? "☰" : "✕";
+
+        toggle.setAttribute(
+            "aria-expanded",
+            String(!hidden)
+        );
+
+        toggle.setAttribute(
+            "aria-label",
+            hidden ? "Show navigation" : "Hide navigation"
+        );
+    };
+
+    toggle.addEventListener("click", () => {
+        application.classList.toggle("sidebar-collapsed");
+        updateToggle();
+    });
+
+    updateToggle();
+};
+
+
 /* REALTIME UPDATES */
 
 App.startRealtime = function() {
 
+    // Remove previous subscriptions.
     this.subscriptions.forEach(subscription => {
         db.removeChannel(subscription);
     });
@@ -100,7 +159,9 @@ App.startRealtime = function() {
                 }
             }
         )
-        .subscribe();
+        .subscribe(status => {
+            console.log("Running order realtime:", status);
+        });
 
     this.subscriptions.push(orderChannel);
 
@@ -124,12 +185,15 @@ App.startRealtime = function() {
 
                     if (!message) return;
 
-                    // Refresh the Messages page if open.
+                    console.log("New message received:", message);
+
+                    // Refresh the Messages page if it is open.
                     if (this.currentPage === "messages") {
                         await this.renderMessages();
                     }
 
-                    // Notify Andre about messages from other users.
+                    // Show notification to the presenter
+                    // when another user sends a message.
                     if (
                         this.profile.role === "presenter" &&
                         message.sender_id !== this.user.id
@@ -138,7 +202,9 @@ App.startRealtime = function() {
                     }
                 }
             )
-            .subscribe();
+            .subscribe(status => {
+                console.log("Messages realtime:", status);
+            });
 
         this.subscriptions.push(messageChannel);
     }
@@ -163,7 +229,9 @@ App.startRealtime = function() {
                 }
             }
         )
-        .subscribe();
+        .subscribe(status => {
+            console.log("Groups realtime:", status);
+        });
 
     this.subscriptions.push(groupChannel);
 };
@@ -173,7 +241,7 @@ App.startRealtime = function() {
 
 App.showIncomingMessageNotification = function(message) {
 
-    // Remove an older notification if one is still visible.
+    // Remove an older notification if one is visible.
     const existing = document.querySelector(
         ".incoming-message-notification"
     );
@@ -187,12 +255,17 @@ App.showIncomingMessageNotification = function(message) {
     notification.className = "incoming-message-notification";
 
     const title = document.createElement("strong");
-    title.textContent = "New message from " + message.sender_name;
+
+    title.textContent =
+        "New message from " + (message.sender_name || "Paulo");
 
     const body = document.createElement("p");
-    body.textContent = message.body;
+
+    body.textContent = message.body || "";
 
     const hideButton = document.createElement("button");
+
+    hideButton.type = "button";
     hideButton.textContent = "Hide";
 
     hideButton.addEventListener("click", () => {
@@ -209,25 +282,32 @@ App.showIncomingMessageNotification = function(message) {
 
 /* LOGIN FORM */
 
-document.getElementById("login-form").addEventListener("submit", async event => {
-    event.preventDefault();
+document.getElementById("login-form").addEventListener(
+    "submit",
+    async event => {
+        event.preventDefault();
 
-    const username = document.getElementById("username").value.trim();
-    const password = document.getElementById("password").value;
+        const username = document.getElementById("username").value.trim();
 
-    const errorElement = document.getElementById("login-error");
+        const password = document.getElementById("password").value;
 
-    errorElement.textContent = "Signing in...";
+        const errorElement = document.getElementById("login-error");
 
-    try {
-        await App.signIn(username, password);
-        errorElement.textContent = "";
+        errorElement.textContent = "Signing in...";
 
-    } catch (error) {
-        console.error(error);
-        errorElement.textContent = error.message || "Unable to sign in.";
+        try {
+            await App.signIn(username, password);
+
+            errorElement.textContent = "";
+
+        } catch (error) {
+            console.error(error);
+
+            errorElement.textContent =
+                error.message || "Unable to sign in.";
+        }
     }
-});
+);
 
 
 /* RESTORE LOGIN SESSION */
@@ -235,6 +315,7 @@ document.getElementById("login-form").addEventListener("submit", async event => 
 document.addEventListener("DOMContentLoaded", async () => {
     try {
         await App.restoreSession();
+
     } catch (error) {
         console.error("Session restoration failed:", error);
     }
