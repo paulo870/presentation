@@ -19,8 +19,7 @@ window.App = {
     currentPage: null,
     subscriptions: [],
 
-    usernames: {
-        usernames: {
+   usernames: {
     paulo: "paulo@poliglotaangola.com",
     andre: "andre@poliglotaangola.com",
     garcia: "garcia@poliglotaangola.com",
