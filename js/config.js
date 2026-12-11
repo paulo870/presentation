@@ -22,10 +22,10 @@ window.App = {
     usernames: {
         usernames: {
     paulo: "paulo@poliglotaangola.com",
-    andre: "andre@presentation.local",
-    garcia: "garcia@presentation.local",
-    fernando: "fernando@presentation.local",
-    agostinho: "agostinho@presentation.local"
+    andre: "andre@poliglotaangola.com",
+    garcia: "garcia@poliglotaangola.com",
+    fernando: "fernando@poliglotaangola.com",
+    agostinho: "agostinho@poliglotaangola.com"
 },
     },
 
