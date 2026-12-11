@@ -419,8 +419,9 @@ tr:hover td {
 }
 
 .badge-current {
-    background: #e2f0ff;
-    color: var(--primary);
+    background: #d1fae5;
+    color: #047857;
+    border: 1px solid #6ee7b7;
 }
 
 /* RUNNING ORDER */
@@ -435,11 +436,17 @@ tr:hover td {
     border-radius: 9px;
     margin-bottom: 12px;
     background: white;
+    transition: background .2s, border-color .2s, box-shadow .2s;
 }
 
 .activity-item.current {
-    border: 2px solid var(--accent);
-    background: #f1fbf7;
+    border: 2px solid #16a34a;
+    background: #dcfce7;
+    box-shadow: 0 3px 12px rgba(22, 163, 74, 0.12);
+}
+
+.activity-item.current h3 {
+    color: #166534;
 }
 
 .activity-item h3 {
@@ -513,6 +520,7 @@ tr:hover td {
 .message p {
     margin: 0;
     font-size: 14px;
+    overflow-wrap: anywhere;
 }
 
 .message time {
@@ -521,6 +529,65 @@ tr:hover td {
     color: var(--muted);
     margin-top: 7px;
 }
+
+/* INCOMING MESSAGE NOTIFICATION */
+
+.incoming-message-notification {
+    position: fixed;
+    top: 25px;
+    right: 25px;
+    width: 340px;
+    max-width: calc(100vw - 40px);
+    padding: 20px;
+    background: white;
+    border-left: 5px solid var(--accent);
+    border-radius: 10px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
+    z-index: 9999;
+    animation: messagePopup .3s ease;
+}
+
+.incoming-message-notification strong {
+    display: block;
+    color: var(--primary);
+    font-size: 14px;
+    margin-bottom: 10px;
+}
+
+.incoming-message-notification p {
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+    margin: 0 0 15px;
+    overflow-wrap: anywhere;
+}
+
+.incoming-message-notification button {
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 15px;
+    font-weight: 600;
+}
+
+.incoming-message-notification button:hover {
+    background: var(--primary-dark);
+}
+
+@keyframes messagePopup {
+    from {
+        opacity: 0;
+        transform: translateX(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+/* ALERTS AND TOASTS */
 
 .error-message {
     color: var(--danger);
@@ -602,5 +669,20 @@ tr:hover td {
     .activity-item {
         align-items: flex-start;
         flex-direction: column;
+    }
+
+    .presenter-current {
+        padding: 25px;
+    }
+
+    .presenter-current h2 {
+        font-size: 24px;
+    }
+
+    .incoming-message-notification {
+        top: 12px;
+        right: 12px;
+        width: calc(100vw - 24px);
+        max-width: none;
     }
 }
