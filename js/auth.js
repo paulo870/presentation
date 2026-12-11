@@ -1,6 +1,6 @@
 
 App.signIn = async function(username, password) {
-    const email = this.usernames[username.toLowerCase()];
+    const email = this.usernames[username.trim().toLowerCase()];
 
     if (!email) {
         throw new Error("Invalid username or password.");
