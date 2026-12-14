@@ -85,7 +85,7 @@ App.loadGroupAssessment = async function(groupId) {
 
     if (individualResult.error) throw individualResult.error;
 
-    const groupScores = groupResult.data?.scores || {};
+    const groupScores = groupResult.data?.scores || [];
 
     const individualScores = individualResult.data || [];
 
@@ -379,33 +379,45 @@ App.saveGroupAssessment = async function(groupId) {
 
     try {
 
-        const scores = this.getScores(".group-score", 5);
+        const scoreObject = this.getScores(".group-score", 5);
 
-        if (Object.keys(scores).length !== 5) {
+        if (Object.keys(scoreObject).length !== 5) {
             return this.error(
                 "Please complete all five group criteria."
             );
         }
 
+        // Convert scores into an integer array.
+        const scores = Array.from(
+            { length: 5 },
+            (_, index) => Number(scoreObject[index])
+        );
+
+        // Validate scores.
+        if (
+            scores.length !== 5 ||
+            scores.some(score =>
+                !Number.isInteger(score) ||
+                score < 0 ||
+                score > 5
+            )
+        ) {
+            return this.error("Invalid group assessment scores.");
+        }
+
         const { error } = await db
             .from("group_assessments")
             .upsert({
-
                 group_id: groupId,
-
                 teacher_id: this.user.id,
-
                 scores: scores,
-
                 updated_at: new Date().toISOString()
-
             }, {
                 onConflict: "group_id,teacher_id"
             });
 
         if (error) {
             console.error("Group assessment save error:", error);
-
             return this.error(error.message);
         }
 
@@ -415,7 +427,9 @@ App.saveGroupAssessment = async function(groupId) {
 
         console.error("Group assessment error:", error);
 
-        this.error(error.message || "Unable to save group assessment.");
+        this.error(
+            error.message || "Unable to save group assessment."
+        );
 
     }
 };
