@@ -255,15 +255,23 @@ App.saveIndividualAssessment = async function(studentId) {
     }
 
     const { error } = await db
-        .from("individual_assessments")
-        .upsert({
-            student_id: studentId,
-            teacher_id: this.user.id,
-            scores,
-            updated_at: new Date().toISOString()
-        }, {
-            onConflict: "student_id,teacher_id"
-        });
+    .from("individual_assessments")
+    .upsert({
+        student_id: studentId,
+        teacher_id: this.user.id,
+        scores: Array.from(
+            { length: 7 },
+            (_, index) => Number(scores[index])
+        ),
+        updated_at: new Date().toISOString()
+    }, {
+        onConflict: "student_id,teacher_id"
+    });
+
+if (error) {
+    console.error("Assessment save error:", error);
+    throw error;
+}
 
     if (error) return this.error(error.message);
 
