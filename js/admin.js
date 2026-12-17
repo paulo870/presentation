@@ -481,9 +481,23 @@ App.renderResults = async function() {
         return this.error("Access denied.");
     }
 
+    const content = document.getElementById("page-content");
+
+    content.innerHTML = `
+        <div class="card">
+            <h2>Assessment Results</h2>
+            <p>Review teacher assessments and compare student performance.</p>
+            <p>Loading assessment records...</p>
+        </div>
+    `;
+
     try {
 
-        const [groupResult, individualResult] = await Promise.all([
+        const [
+            groupResult,
+            individualResult,
+            teacherResult
+        ] = await Promise.all([
 
             db.from("group_assessments")
                 .select("*, profiles(display_name), groups(name)")
@@ -491,53 +505,105 @@ App.renderResults = async function() {
 
             db.from("individual_assessments")
                 .select("*, profiles(display_name), students(name, group_id)")
-                .order("updated_at", { ascending: false })
+                .order("updated_at", { ascending: false }),
+
+            db.from("profiles")
+                .select("id, display_name")
+                .eq("role", "teacher")
+                .order("display_name", { ascending: true })
 
         ]);
 
         if (groupResult.error) throw groupResult.error;
-
         if (individualResult.error) throw individualResult.error;
+        if (teacherResult.error) throw teacherResult.error;
 
         this.groupResults = groupResult.data || [];
-
         this.individualResults = individualResult.data || [];
+        this.resultTeachers = teacherResult.data || [];
 
-        const groupOptions = this.groups.map(group => `
-            <option value="${group.id}">
-                ${this.escape(group.name)}
-            </option>
-        `).join("");
+        content.innerHTML = `
 
-        document.getElementById("page-content").innerHTML = `
+            <div class="card results-filter-card">
 
-            <div class="card">
+                <h2>Choose Results View</h2>
 
-                <h2>Assessment Results</h2>
+                <div class="form-field">
 
-                <div class="form-grid">
+                    <label for="results-mode">Results view</label>
 
-                    <div class="form-field">
+                    <select id="results-mode">
+                        <option value="teacher">Teacher Results</option>
+                        <option value="student">Student Results</option>
+                    </select>
 
-                        <label>Filter by Group</label>
+                </div>
 
-                        <select id="results-group">
+                <div id="teacher-results-filters">
 
-                            <option value="">All Groups</option>
+                    <div class="form-grid">
 
-                            ${groupOptions}
+                        <div class="form-field">
 
-                        </select>
+                            <label for="results-teacher">
+                                Select Teacher
+                            </label>
+
+                            <select id="results-teacher">
+
+                                <option value="">
+                                    All Teachers
+                                </option>
+
+                                ${this.resultTeachers.map(teacher => `
+                                    <option value="${teacher.id}">
+                                        ${this.escape(
+                                            teacher.display_name || "Unnamed Teacher"
+                                        )}
+                                    </option>
+                                `).join("")}
+
+                            </select>
+
+                        </div>
+
+                        <div class="form-field">
+
+                            <label for="results-group">
+                                Filter by Group
+                            </label>
+
+                            <select id="results-group">
+
+                                <option value="">All Groups</option>
+
+                                ${this.groups.map(group => `
+                                    <option value="${group.id}">
+                                        ${this.escape(group.name)}
+                                    </option>
+                                `).join("")}
+
+                            </select>
+
+                        </div>
 
                     </div>
 
+                </div>
+
+                <div id="student-results-filters" class="hidden">
+
                     <div class="form-field">
 
-                        <label>Filter by Student</label>
+                        <label for="results-student">
+                            Select Student
+                        </label>
 
                         <select id="results-student">
 
-                            <option value="">All Students</option>
+                            <option value="">
+                                Choose a student
+                            </option>
 
                             ${this.students.map(student => `
                                 <option value="${student.id}">
@@ -557,19 +623,38 @@ App.renderResults = async function() {
 
         `;
 
-        document.getElementById("results-group").onchange = () => {
-            this.updateResultFilters();
-        };
+        document.getElementById("results-mode").addEventListener(
+            "change",
+            () => this.updateResultFilters()
+        );
 
-        document.getElementById("results-student").onchange = () => {
-            this.updateResultFilters();
-        };
+        document.getElementById("results-teacher").addEventListener(
+            "change",
+            () => this.updateResultFilters()
+        );
+
+        document.getElementById("results-group").addEventListener(
+            "change",
+            () => this.updateResultFilters()
+        );
+
+        document.getElementById("results-student").addEventListener(
+            "change",
+            () => this.updateResultFilters()
+        );
 
         this.updateResultFilters();
 
     } catch (error) {
 
         console.error("Results loading error:", error);
+
+        content.innerHTML = `
+            <div class="card">
+                <h2>Unable to load results</h2>
+                <p>${this.escape(error.message || "An unexpected error occurred.")}</p>
+            </div>
+        `;
 
         this.error(
             error.message || "Unable to load assessment results."
@@ -580,27 +665,94 @@ App.renderResults = async function() {
 
 
 /* =========================================
-   FILTER RESULTS
+   FILTER AND DISPLAY RESULTS
 ========================================= */
 
 App.updateResultFilters = function() {
 
-    const groupId = document.getElementById("results-group").value;
+    const mode = document.getElementById("results-mode")?.value || "teacher";
 
-    const studentId = document.getElementById("results-student").value;
-
-    const groupRows = this.groupResults.filter(row =>
-        !groupId || row.group_id === groupId
+    const teacherFilters = document.getElementById(
+        "teacher-results-filters"
     );
 
-    const individualRows = this.individualResults.filter(row =>
-        (!studentId || row.student_id === studentId) &&
-        (!groupId || row.students?.group_id === groupId)
+    const studentFilters = document.getElementById(
+        "student-results-filters"
     );
 
     const content = document.getElementById("results-content");
 
+    if (!content) return;
+
+    teacherFilters.classList.toggle("hidden", mode !== "teacher");
+    studentFilters.classList.toggle("hidden", mode !== "student");
+
+    if (mode === "student") {
+
+        const studentId = document.getElementById("results-student").value;
+
+        if (!studentId) {
+            content.innerHTML = `
+                <div class="card results-empty">
+                    <h3>Select a Student</h3>
+                    <p>
+                        Choose a student above to compare the individual
+                        assessment scores submitted by each teacher.
+                    </p>
+                </div>
+            `;
+            return;
+        }
+
+        const rows = this.individualResults.filter(
+            row => row.student_id === studentId
+        );
+
+        const student = this.students.find(
+            item => item.id === studentId
+        );
+
+        content.innerHTML = this.renderStudentComparison(
+            student,
+            rows
+        );
+
+        return;
+    }
+
+    const teacherId = document.getElementById("results-teacher").value;
+    const groupId = document.getElementById("results-group").value;
+
+    const groupRows = this.groupResults.filter(row =>
+        (!teacherId || row.teacher_id === teacherId) &&
+        (!groupId || row.group_id === groupId)
+    );
+
+    const individualRows = this.individualResults.filter(row =>
+        (!teacherId || row.teacher_id === teacherId) &&
+        (!groupId || row.students?.group_id === groupId)
+    );
+
+    const selectedTeacher = this.resultTeachers.find(
+        teacher => teacher.id === teacherId
+    );
+
+    const teacherHeading = selectedTeacher
+        ? this.escape(selectedTeacher.display_name)
+        : "All Teachers";
+
     content.innerHTML = `
+
+        <div class="results-heading">
+
+            <h2>${teacherHeading}</h2>
+
+            <p>
+                ${groupRows.length} group assessments |
+                ${individualRows.length} individual assessments
+            </p>
+
+        </div>
 
         <div class="card">
 
@@ -622,7 +774,6 @@ App.updateResultFilters = function() {
 
         </div>
 
-
         <div class="card">
 
             <h2>Individual Assessments</h2>
@@ -640,6 +791,344 @@ App.updateResultFilters = function() {
                 individualRows,
                 this.individualCriteria
             )}
+
+        </div>
+
+    `;
+};
+
+
+/* =========================================
+   STUDENT RESULTS COMPARISON
+========================================= */
+
+App.renderStudentComparison = function(student, rows) {
+
+    if (!student) {
+        return `
+            <div class="card">
+                <p>Student not found.</p>
+            </div>
+        `;
+    }
+
+    if (!rows.length) {
+        return `
+            <div class="card results-empty">
+
+                <h2>${this.escape(student.name)}</h2>
+
+                <p>
+                    No individual assessments have been submitted
+                    for this student yet.
+                </p>
+
+            </div>
+        `;
+    }
+
+    const criteria = this.individualCriteria;
+
+    /*
+       Calculate each teacher's result.
+
+       Missing criterion values are excluded.
+       Partial assessments are normalized to a score out of 35.
+    */
+
+    const teacherScores = rows.map(row => {
+
+        const scores = row.scores || [];
+
+        const validScores = scores
+            .slice(0, criteria.length)
+            .map(value => value === null || value === undefined || value === ""
+                ? null
+                : Number(value)
+            )
+            .map(value =>
+                Number.isFinite(value) && value >= 0 && value <= 5
+                    ? value
+                    : null
+            );
+
+        const submittedScores = validScores.filter(
+            value => value !== null
+        );
+
+        const total = submittedScores.reduce(
+            (sum, value) => sum + value,
+            0
+        );
+
+        const answered = submittedScores.length;
+
+        const percentage = answered
+            ? (total / (answered * 5)) * 100
+            : null;
+
+        const normalizedTotal = percentage === null
+            ? null
+            : (percentage / 100) * 35;
+
+        return {
+            row,
+            scores: validScores,
+            total,
+            answered,
+            percentage,
+            normalizedTotal,
+            teacherName: row.profiles?.display_name || "Unknown Teacher"
+        };
+
+    });
+
+    /*
+       Overall average:
+       Average of available teacher percentages.
+       Missing assessments are not counted as zero.
+    */
+
+    const validTeacherScores = teacherScores.filter(
+        item => item.percentage !== null
+    );
+
+    const overallPercentage = validTeacherScores.length
+        ? validTeacherScores.reduce(
+            (sum, item) => sum + item.percentage,
+            0
+        ) / validTeacherScores.length
+        : null;
+
+    const overallScore = overallPercentage === null
+        ? null
+        : (overallPercentage / 100) * 35;
+
+    /*
+       Average for each individual criterion.
+    */
+
+    const criterionAverages = criteria.map((criterion, index) => {
+
+        const values = teacherScores
+            .map(item => item.scores[index])
+            .filter(value => value !== null && value !== undefined);
+
+        const average = values.length
+            ? values.reduce((sum, value) => sum + value, 0) / values.length
+            : null;
+
+        return {
+            criterion,
+            average,
+            count: values.length
+        };
+
+    });
+
+    const group = this.groups.find(
+        item => item.id === student.group_id
+    );
+
+    return `
+
+        <div class="card student-results-header">
+
+            <h2>${this.escape(student.name)}</h2>
+
+            <p>
+                ${group ? this.escape(group.name) : "Group not assigned"}
+            </p>
+
+        </div>
+
+
+        <!-- FINAL OVERALL AVERAGE -->
+
+        <div class="student-average-card">
+
+            <div class="student-average-info">
+
+                <span>FINAL OVERALL AVERAGE</span>
+
+                <h2>
+                    ${overallPercentage === null
+                        ? "-"
+                        : `${overallPercentage.toFixed(2)}%`}
+                </h2>
+
+                <p>
+                    ${overallScore === null
+                        ? "No scores available"
+                        : `${overallScore.toFixed(2)} / 35`}
+                </p>
+
+            </div>
+
+            <div class="student-average-details">
+
+                <div>
+                    <strong>${validTeacherScores.length}</strong>
+                    <span>Teachers assessed</span>
+                </div>
+
+                <div>
+                    <strong>${this.resultTeachers.length}</strong>
+                    <span>Total teachers</span>
+                </div>
+
+            </div>
+
+            <p class="average-explanation">
+                The final average is calculated from submitted teacher
+                assessments only. Missing assessments are excluded.
+            </p>
+
+        </div>
+
+
+        <!-- TEACHER-BY-TEACHER RESULTS -->
+
+        <div class="card">
+
+            <h2>Individual Teacher Assessments</h2>
+
+            <p class="muted-text">
+                Compare the scores each teacher awarded this student.
+                Each criterion is marked out of 5.
+            </p>
+
+            <div class="table-wrapper">
+
+                <table class="student-comparison-table">
+
+                    <thead>
+
+                        <tr>
+                            <th>Teacher</th>
+
+                            ${criteria.map(criterion => `
+                                <th>${this.escape(criterion)}</th>
+                            `).join("")}
+
+                            <th>Total</th>
+                            <th>Average</th>
+                            <th>Date</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        ${teacherScores.map(item => `
+
+                            <tr>
+
+                                <td>
+                                    <strong>
+                                        ${this.escape(item.teacherName)}
+                                    </strong>
+                                </td>
+
+                                ${criteria.map((criterion, index) => {
+
+                                    const score = item.scores[index];
+
+                                    return `
+                                        <td>
+                                            ${score === null || score === undefined
+                                                ? '<span class="missing-score">-</span>'
+                                                : `<strong>${score}</strong>`}
+                                        </td>
+                                    `;
+
+                                }).join("")}
+
+                                <td>
+                                    ${item.answered
+                                        ? `${item.total} / ${item.answered * 5}`
+                                        : "-"}
+                                </td>
+
+                                <td>
+                                    ${item.percentage === null
+                                        ? "-"
+                                        : `${item.percentage.toFixed(2)}%`}
+                                </td>
+
+                                <td>
+                                    ${item.row.updated_at
+                                        ? new Date(item.row.updated_at).toLocaleDateString()
+                                        : "-"}
+                                </td>
+
+                            </tr>
+
+                        `).join("")}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+
+        <!-- CRITERION AVERAGES -->
+
+        <div class="card">
+
+            <h2>Average by Assessment Criterion</h2>
+
+            <p class="muted-text">
+                Each average is calculated independently using only
+                the teachers who submitted a score for that criterion.
+            </p>
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+                            <th>Assessment Criterion</th>
+                            <th>Average Score</th>
+                            <th>Teachers Included</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        ${criterionAverages.map(item => `
+
+                            <tr>
+
+                                <td>
+                                    ${this.escape(item.criterion)}
+                                </td>
+
+                                <td>
+                                    <strong>
+                                        ${item.average === null
+                                            ? "-"
+                                            : `${item.average.toFixed(2)} / 5`}
+                                    </strong>
+                                </td>
+
+                                <td>${item.count}</td>
+
+                            </tr>
+
+                        `).join("")}
+
+                    </tbody>
+
+                </table>
+
+            </div>
 
         </div>
 
@@ -688,7 +1177,6 @@ App.renderAssessmentResultsTable = function(
 
                     ${rows.map(row => {
 
-                        // Both database columns are integer arrays.
                         const scores = row.scores || [];
 
                         const total = this.calculateTotal(
@@ -746,6 +1234,95 @@ App.renderAssessmentResultsTable = function(
 
     `;
 };
+
+
+/* =========================================
+   CRITERION AVERAGES
+========================================= */
+
+App.renderAverageTable = function(rows, criteria) {
+
+    if (!rows.length) {
+        return `
+            <p>
+                No submitted assessments available for calculating averages.
+            </p>
+        `;
+    }
+
+    const averages = criteria.map((criterion, index) => {
+
+        const values = rows
+            .map(row => row.scores?.[index])
+            .filter(value =>
+                value !== undefined &&
+                value !== null &&
+                value !== "" &&
+                Number.isFinite(Number(value))
+            )
+            .map(Number);
+
+        const average = values.length
+            ? values.reduce((sum, value) => sum + value, 0) / values.length
+            : null;
+
+        return {
+            criterion,
+            average,
+            count: values.length
+        };
+
+    });
+
+    return `
+
+        <p class="muted-text">
+            Averages are calculated using submitted scores only.
+        </p>
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+                        <th>Criterion</th>
+                        <th>Average Score</th>
+                        <th>Assessments</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    ${averages.map(item => `
+
+                        <tr>
+
+                            <td>${this.escape(item.criterion)}</td>
+
+                            <td>
+                                ${item.average === null
+                                    ? "-"
+                                    : item.average.toFixed(2)}
+                            </td>
+
+                            <td>${item.count}</td>
+
+                        </tr>
+
+                    `).join("")}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    `;
+};
+
 
 
 /* =========================================
